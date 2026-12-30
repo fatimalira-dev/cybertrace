@@ -13,3 +13,41 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B verify
+      - name: Start demo application
+        run: |
+          java -jar target/cybertrace-0.1.0.jar > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/cases; then exit 0; fi
+            sleep 2
+          done
+          cat app.log
+          exit 1
+      - name: Capture browser screenshot
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const page = await browser.newPage({viewport:{width:1440,height:1100},deviceScaleFactor:2});
+            await page.goto('http://localhost:8080');
+            await page.locator('#title').fill('Demo phishing investigation');
+            await page.locator('#create button').click();
+            await page.locator('#cases').getByText('Demo phishing investigation').waitFor();
+            await page.locator('#caseId').fill('1');
+            await page.locator('#file').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});
+            await page.locator('#upload button').click();
+            await page.locator('#result').getByText(/ba7816bf/).waitFor();
+            await page.locator('#evidenceId').fill('1');
+            await page.locator('#checkFile').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});
+            await page.locator('#verify button').click();
+            await page.locator('#result').getByText(/"matches": true/).waitFor();
+            await page.screenshot({path:'cybertrace-demo.png',fullPage:true});
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cybertrace-screenshot
+          path: cybertrace-demo.png
