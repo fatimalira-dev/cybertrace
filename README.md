@@ -19,6 +19,10 @@ flowchart LR
 - Category analytics and CSV export suitable for importing into Power BI.
 - Six REST endpoints and two relational tables.
 
+## OSINT investigation worksheet
+
+The browser interface includes a case-linked worksheet for manually documenting public-source observations, confidence and source references. Local URL parsing extracts the hostname, scheme and port and highlights basic review indicators. Reports can be exported as JSON and registered through the existing SHA-256 evidence workflow. No external lookups, automated collection, reputation verdicts or persistent OSINT storage are provided. The worksheet has not yet been independently browser-tested.
+
 ## Run locally
 Requirements: Java 17 and Maven.
 ```sh
